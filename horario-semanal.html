@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horario Semanal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAFAFA;
+      --ink: #171717;
+      --muted: #8A8A8A;
+      --line: #E5E5E5;
+      --card: #FFFFFF;
+      --accent: #2F6F5E;
+      --accent-bg: rgba(47, 111, 94, .08);
+      --danger: #B3452F;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+    }
+
+    .wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .workers-panel {
+      margin-bottom: 24px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 6px 6px 6px 12px;
+      font-size: 13px;
+    }
+
+    .chip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chip button:hover {
+      color: var(--danger);
+    }
+
+    .add-worker {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-worker input {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 9px 10px;
+      font-size: 13px;
+      flex: 1;
+      max-width: 280px;
+      font-family: inherit;
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    .add-worker input:focus {
+      outline: 1px solid var(--accent);
+    }
+
+    .add-worker button,
+    .generate-btn {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      border-radius: 4px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .add-worker button:hover,
+    .generate-btn:hover {
+      opacity: .85;
+    }
+
+    .msg {
+      font-size: 11px;
+      color: var(--danger);
+      height: 14px;
+      margin-top: 6px;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .msg.show {
+      opacity: 1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .generate-btn,
+    .export-btn {
+      margin-bottom: 0;
+    }
+
+    .export-btn {
+      border: 1px solid var(--accent);
+      background: var(--card);
+      color: var(--accent);
+      border-radius: 4px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .export-btn:hover {
+      background: var(--accent-bg);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--card);
+      margin-bottom: 32px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 760px;
+    }
+
+    th,
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 12.5px;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    thead th {
+      background: var(--bg);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    td:first-child,
+    th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      text-align: left;
+      font-weight: 500;
+      background: var(--card);
+    }
+
+    thead th:first-child {
+      background: var(--bg);
+    }
+
+    .shift-time {
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+
+    .time-select {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+      cursor: pointer;
+      appearance: none;
+      -moz-appearance: none;
+      -webkit-appearance: none;
+      padding: 0;
+      margin: 0;
+      outline: none;
+      text-align: center;
+    }
+    
+    .time-select:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 10.5px;
+    }
+
+    .pill-isla {
+      background: rgba(2, 132, 199, .1);
+      color: #0284C7;
+      border: 1px solid #0284C7;
+    }
+
+    .pill-cafe {
+      background: rgba(217, 119, 6, .1);
+      color: #D97706;
+      border: 1px solid #D97706;
+    }
+
+    .pill-corredor {
+      background: rgba(124, 58, 237, .1);
+      color: #7C3AED;
+      border: 1px solid #7C3AED;
+    }
+
+    td.droppable {
+      cursor: pointer;
+    }
+
+    .rest-cell {
+      cursor: grab;
+      background: #FCFAF7 !important;
+    }
+
+    .rest-badge {
+      display: inline-block;
+      border: 1px dashed var(--muted);
+      color: var(--muted);
+      border-radius: 3px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-style: italic;
+    }
+
+    .resumen table {
+      min-width: 600px;
+    }
+
+    @media (max-width:640px) {
+      .wrap {
+        padding: 20px 14px 40px;
+      }
+
+      th,
+      td {
+        padding: 7px;
+        font-size: 11.5px;
+      }
+
+      .add-worker {
+        flex-wrap: wrap;
+      }
+
+      .add-worker input {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrap">
+
+    <div class="workers-panel">
+      <p class="section-label">Trabajadores</p>
+      <div class="chips" id="chips"></div>
+      <div class="add-worker">
+        <input id="newWorkerInput" placeholder="Nombre del trabajador" onkeydown="if(event.key==='Enter')addWorker()">
+        <button onclick="addWorker()">Agregar</button>
+      </div>
+      <div class="msg" id="workerMsg"></div>
+    </div>
+
+    <div class="actions">
+      <button class="generate-btn" onclick="generarHorario()">Generar Horario</button>
+      <button class="export-btn" onclick="exportarImagen()">Exportar como Imagen</button>
+    </div>
+
+    <div id="exportArea" style="background: var(--bg); padding: 10px 0;">
+      <p class="section-label">Horario semanal</p>
+      <div class="table-wrap" id="tableContainer"></div>
+
+      <div class="resumen">
+        <p class="section-label">Resumen</p>
+        <div class="table-wrap" id="resumen"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let workers = ['Daniel', 'Daniela', 'Sergio', 'Leonardo', 'Karen', 'Fatima', 'Mayleth'];
+    const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const REST_ALLOWED_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves'];
+    const ENTRY_HOURS = [7.5, 8, 9, 10, 11, 12, 13]; // horas de entrada válidas
+    const SHIFT_MIN = 8 * 60; // turno fijo de 8 horas
+    const LATE_ENTRY_HOUR = 11;  // entrar 11am o después = turno tarde
+    const EARLY_ENTRY_MAX = 8;   // entrar 7 u 8am = turno temprano
+    const MIN_730 = 2;           // mínimo de personas que entran a las 7:30 (apertura)
+    const MIN_8AM = 1;           // mínimo de personas que entran a las 8am
+    const MIN_1PM_LJ = 2;       // cierres lunes a jueves
+    const MIN_1PM_VD = 3;       // cierres viernes a domingo
+    const WEEKEND_DAYS = ['Viernes', 'Sábado', 'Domingo'];
+
+    let schedule = {};     // dia -> trabajador -> {entryHour,entry,exit,area,isRest}
+    let restDay = {};      // trabajador -> dia de descanso (o null)
+    let slotHistory = {};  // trabajador -> {hora: conteo}
+    let islaHistory = {};  // trabajador -> veces en isla
+    let corredorHistory = {}; // trabajador -> veces en corredor
+
+    function formatTime(min) {
+      min = Math.round(min);
+      let h = Math.floor(min / 60);
+      let m = min % 60;
+      let period = h >= 12 ? 'p.m.' : 'a.m.';
+      let h12 = h % 12; if (h12 === 0) h12 = 12;
+      return h12 + ':' + String(m).padStart(2, '0') + ' ' + period;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // elige, de una lista de horas candidatas, la que menos ha usado ese trabajador (desempate al azar)
+    function pickLeastUsedHour(worker, candidateHours) {
+      const hist = slotHistory[worker] || {};
+      return candidateHours
+        .map(h => ({ hour: h, count: hist[h] || 0, r: Math.random() }))
+        .sort((a, b) => a.count - b.count || a.r - b.r)[0].hour;
+    }
+
+    // Asigna un turno a un trabajador para un día dado
+    function assignWorkerHour(w, day, hour, prevEntryHour) {
+      slotHistory[w][hour]++;
+      const entry = hour * 60;
+      const exit = entry + SHIFT_MIN;
+      schedule[day][w] = { entryHour: hour, entry, exit, area: null, isRest: false };
+    }
+
+    // Verifica si un trabajador puede tomar un turno temprano (7:30 u 8am)
+    function canDoEarly(w, prevEntryHour) {
+      return !(prevEntryHour[w] !== null && prevEntryHour[w] >= LATE_ENTRY_HOUR);
+    }
+
+    // Ordena candidatos por quién menos ha usado una hora específica (equidad)
+    function sortByLeastUsed(workerList, hour) {
+      return workerList
+        .map(w => ({ w, count: (slotHistory[w] || {})[hour] || 0, r: Math.random() }))
+        .sort((a, b) => a.count - b.count || a.r - b.r)
+        .map(o => o.w);
+    }
+
+    // Asigna áreas a un grupo obligatorio: 1 a Isla (el que menos veces), el resto a Cafetería
+    function assignGroupAreas(grupo, day) {
+      if (grupo.length >= 2) {
+        const sorted = grupo
+          .map(w => ({ w, count: islaHistory[w], r: Math.random() }))
+          .sort((a, b) => a.count - b.count || a.r - b.r);
+        islaHistory[sorted[0].w]++;
+        schedule[day][sorted[0].w].area = 'Isla de Helados';
+        for (let i = 1; i < sorted.length; i++) {
+          schedule[day][sorted[i].w].area = 'Cafetería';
+        }
+      } else if (grupo.length === 1) {
+        schedule[day][grupo[0]].area = 'Cafetería';
+      }
+    }
+
+    function generarHorario() {
+      restDay = {};
+      const restCount = {}; REST_ALLOWED_DAYS.forEach(d => restCount[d] = 0);
+      shuffle(workers).forEach(w => {
+        const chosen = REST_ALLOWED_DAYS
+          .map(d => ({ d, count: restCount[d], r: Math.random() }))
+          .sort((a, b) => a.count - b.count || a.r - b.r)[0].d;
+        restDay[w] = chosen;
+        restCount[chosen]++;
+      });
+
+      slotHistory = {}; islaHistory = {}; corredorHistory = {};
+      workers.forEach(w => { slotHistory[w] = {}; ENTRY_HOURS.forEach(h => slotHistory[w][h] = 0); islaHistory[w] = 0; corredorHistory[w] = 0; });
+      const prevEntryHour = {}; workers.forEach(w => prevEntryHour[w] = null);
+
+      schedule = {};
+      DAYS.forEach(day => {
+        schedule[day] = {};
+        const workingToday = shuffle(workers.filter(w => restDay[w] !== day));
+        const assigned = new Set();
+        const cierresHoy = WEEKEND_DAYS.includes(day) ? MIN_1PM_VD : MIN_1PM_LJ;
+
+        // --- PASO 1: Asignar 2 aperturas a las 7:30 ---
+        const elegibles730 = workingToday.filter(w => canDoEarly(w, prevEntryHour));
+        const ordered730 = sortByLeastUsed(elegibles730, 7.5);
+        const count730 = Math.min(MIN_730, ordered730.length);
+        const grupo730 = [];
+        for (let i = 0; i < count730; i++) {
+          assignWorkerHour(ordered730[i], day, 7.5, prevEntryHour);
+          assigned.add(ordered730[i]);
+          grupo730.push(ordered730[i]);
+        }
+        assignGroupAreas(grupo730, day);
+
+        // --- PASO 2: Asignar 1 persona a las 8am ---
+        const elegibles8 = workingToday.filter(w => !assigned.has(w) && canDoEarly(w, prevEntryHour));
+        const ordered8 = sortByLeastUsed(elegibles8, 8);
+        const count8 = Math.min(MIN_8AM, ordered8.length);
+        for (let i = 0; i < count8; i++) {
+          assignWorkerHour(ordered8[i], day, 8, prevEntryHour);
+          assigned.add(ordered8[i]);
+          // La persona de las 8am va a Cafetería
+          schedule[day][ordered8[i]].area = 'Cafetería';
+        }
+
+        // --- PASO 3: Asignar cierres a la 1pm (2 lun-jue, 3 vie-dom) ---
+        const elegibles1pm = workingToday.filter(w => !assigned.has(w));
+        const ordered1pm = sortByLeastUsed(elegibles1pm, 13);
+        const count1pm = Math.min(cierresHoy, ordered1pm.length);
+        const grupo1pm = [];
+        for (let i = 0; i < count1pm; i++) {
+          assignWorkerHour(ordered1pm[i], day, 13, prevEntryHour);
+          assigned.add(ordered1pm[i]);
+          grupo1pm.push(ordered1pm[i]);
+        }
+        assignGroupAreas(grupo1pm, day);
+
+        // --- PASO 4: Asignar corredores a turnos intermedios (10-6, 11-7, 12-8) ---
+        const MID_HOURS = [10, 11, 12]; // horarios puente para cubrir la tarde
+        const remaining = workingToday.filter(w => !assigned.has(w));
+        remaining.forEach(w => {
+          const chosenHour = pickLeastUsedHour(w, MID_HOURS);
+          assignWorkerHour(w, day, chosenHour, prevEntryHour);
+        });
+
+        // --- PASO 5: Los demás van a Corredor ---
+        workingToday.forEach(w => {
+          if (!schedule[day][w].area) {
+            corredorHistory[w]++;
+            schedule[day][w].area = 'Corredor';
+          }
+        });
+
+        workers.forEach(w => {
+          if (restDay[w] === day) { schedule[day][w] = { isRest: true }; prevEntryHour[w] = null; }
+          else { prevEntryHour[w] = schedule[day][w].entryHour; }
+        });
+      });
+
+      render();
+    }
+
+    function assignFallbackShift(worker, day) {
+      const dayIndex = DAYS.indexOf(day);
+      const prevDay = dayIndex > 0 ? DAYS[dayIndex - 1] : null;
+      const nextDay = dayIndex < DAYS.length - 1 ? DAYS[dayIndex + 1] : null;
+
+      let candidates = ENTRY_HOURS.slice();
+
+      if (prevDay && schedule[prevDay][worker] && !schedule[prevDay][worker].isRest) {
+        if (schedule[prevDay][worker].entryHour >= LATE_ENTRY_HOUR) {
+          const restringido = candidates.filter(h => h > EARLY_ENTRY_MAX);
+          if (restringido.length > 0) candidates = restringido;
+        }
+      }
+
+      if (nextDay && schedule[nextDay][worker] && !schedule[nextDay][worker].isRest) {
+        if (schedule[nextDay][worker].entryHour <= EARLY_ENTRY_MAX) {
+          const restringido = candidates.filter(h => h < LATE_ENTRY_HOUR);
+          if (restringido.length > 0) candidates = restringido;
+        }
+      }
+
+      const chosenHour = pickLeastUsedHour(worker, candidates);
+      const entry = chosenHour * 60;
+      const exit = entry + SHIFT_MIN;
+      slotHistory[worker] = slotHistory[worker] || {};
+      slotHistory[worker][chosenHour] = (slotHistory[worker][chosenHour] || 0) + 1;
+      // los turnos restaurados manualmente van a Cafetería para no romper el máximo de 2 en la isla
+      schedule[day][worker] = { entryHour: chosenHour, entry, exit, area: 'Cafetería', isRest: false };
+    }
+
+    function setRestDay(worker, day) {
+      if (!REST_ALLOWED_DAYS.includes(day)) return;
+      const prev = restDay[worker];
+      if (prev === day) {
+        restDay[worker] = null;
+        assignFallbackShift(worker, day);
+      } else {
+        restDay[worker] = day;
+        schedule[day][worker] = { isRest: true };
+        if (prev) { assignFallbackShift(worker, prev); }
+      }
+      render();
+    }
+
+    function showMsg(text) {
+      const el = document.getElementById('workerMsg');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(showMsg._t);
+      showMsg._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function addWorker() {
+      const input = document.getElementById('newWorkerInput');
+      const val = input.value.trim();
+      if (!val) { showMsg('Escribe un nombre.'); return; }
+      if (workers.includes(val)) { showMsg('Ese trabajador ya está en la lista.'); return; }
+      workers.push(val);
+      input.value = '';
+      generarHorario();
+    }
+
+    function removeWorker(name) {
+      if (workers.length <= 1) { showMsg('Debe quedar al menos un trabajador.'); return; }
+      workers = workers.filter(w => w !== name);
+      delete restDay[name];
+      generarHorario();
+    }
+
+    function updateTime(worker, day, newHour) {
+      newHour = parseFloat(newHour);
+      const info = schedule[day][worker];
+      if (!info || info.isRest) return;
+
+      info.entryHour = newHour;
+      info.entry = newHour * 60;
+      info.exit = info.entry + SHIFT_MIN;
+
+      const dayIndex = DAYS.indexOf(day);
+      const prevDay = dayIndex > 0 ? DAYS[dayIndex - 1] : null;
+      const nextDay = dayIndex < DAYS.length - 1 ? DAYS[dayIndex + 1] : null;
+
+      if (prevDay && schedule[prevDay][worker] && !schedule[prevDay][worker].isRest) {
+        const prevHour = schedule[prevDay][worker].entryHour;
+        if (prevHour >= LATE_ENTRY_HOUR && info.entryHour <= EARLY_ENTRY_MAX) {
+          assignFallbackShift(worker, prevDay);
+        }
+      }
+
+      if (nextDay && schedule[nextDay][worker] && !schedule[nextDay][worker].isRest) {
+        const nextHour = schedule[nextDay][worker].entryHour;
+        if (info.entryHour >= LATE_ENTRY_HOUR && nextHour <= EARLY_ENTRY_MAX) {
+          assignFallbackShift(worker, nextDay);
+        }
+      }
+
+      render();
+    }
+
+    function cellHTML(worker, day) {
+      const info = schedule[day] && schedule[day][worker];
+      if (!info) return '<td></td>';
+      if (info.isRest) {
+        return `<td class="rest-cell" draggable="true" data-rest="true" data-worker="${worker}" data-day="${day}" title="Arrastra o doble clic para mover/quitar el descanso">
+      <div class="rest-badge">Descanso</div>
+    </td>`;
+      }
+      const allowedRest = REST_ALLOWED_DAYS.includes(day);
+      const areaClass = info.area === 'Isla de Helados' ? 'pill-isla' : (info.area === 'Corredor' ? 'pill-corredor' : 'pill-cafe');
+      
+      const options = ENTRY_HOURS.map(h => `<option value="${h}" ${info.entryHour === h ? 'selected' : ''}>${formatTime(h*60)}</option>`).join('');
+      
+      return `<td data-worker="${worker}" data-day="${day}" class="${allowedRest ? 'droppable' : ''}" title="${allowedRest ? 'Doble clic para poner descanso' : ''}">
+    <div class="shift-time">
+      <select class="time-select" onchange="updateTime('${worker}', '${day}', this.value)" title="Clic para editar hora">${options}</select> – ${formatTime(info.exit)}
+    </div>
+    <div class="pill ${areaClass}">${info.area}</div>
+  </td>`;
+    }
+
+    function renderChips() {
+      const el = document.getElementById('chips');
+      el.innerHTML = workers.map(w => {
+        const safe = w.replace(/'/g, "\\'");
+        return `<span class="chip">${w}<button onclick="removeWorker('${safe}')" title="Quitar">×</button></span>`;
+      }).join('');
+    }
+
+    function renderTable() {
+      const container = document.getElementById('tableContainer');
+      if (workers.length === 0) {
+        container.innerHTML = '<p style="padding:20px;color:var(--muted);">Agrega al menos un trabajador.</p>';
+        return;
+      }
+      let html = '<table><thead><tr><th>Trabajador</th>';
+      DAYS.forEach(d => html += `<th>${d}</th>`);
+      html += '</tr></thead><tbody>';
+      workers.forEach(w => {
+        html += `<tr><td>${w}</td>`;
+        DAYS.forEach(day => html += cellHTML(w, day));
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function renderResumen() {
+      const el = document.getElementById('resumen');
+      if (workers.length === 0) { el.innerHTML = ''; return; }
+      let html = '<table><thead><tr><th>Trabajador</th><th>Descanso</th><th>Entradas 7:30am</th><th>Entradas 1pm</th><th>Veces en Isla</th><th>Veces en Corredor</th></tr></thead><tbody>';
+      workers.forEach(w => {
+        const sh = slotHistory[w] || {};
+        html += `<tr><td>${w}</td><td>${restDay[w] || '—'}</td><td>${sh[7.5] || 0}</td><td>${sh[13] || 0}</td><td>${islaHistory[w] || 0}</td><td>${corredorHistory[w] || 0}</td></tr>`;
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    function saveState() {
+      const state = { workers, schedule, restDay, slotHistory, islaHistory, corredorHistory };
+      localStorage.setItem('horarioState', JSON.stringify(state));
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('horarioState');
+        if (saved) {
+          const state = JSON.parse(saved);
+          if (state.workers && state.schedule) {
+            workers = state.workers;
+            schedule = state.schedule;
+            restDay = state.restDay || {};
+            slotHistory = state.slotHistory || {};
+            islaHistory = state.islaHistory || {};
+            corredorHistory = state.corredorHistory || {};
+            return true;
+          }
+        }
+      } catch (e) {
+        console.error('Error loading state:', e);
+      }
+      return false;
+    }
+
+    function render() {
+      renderChips();
+      renderTable();
+      renderResumen();
+      saveState();
+    }
+
+    const tableContainer = document.getElementById('tableContainer');
+    tableContainer.addEventListener('dblclick', e => {
+      const td = e.target.closest('td[data-day]');
+      if (!td) return;
+      setRestDay(td.dataset.worker, td.dataset.day);
+    });
+    tableContainer.addEventListener('dragstart', e => {
+      const td = e.target.closest('td[data-rest="true"]');
+      if (!td) return;
+      e.dataTransfer.setData('text/plain', JSON.stringify({ worker: td.dataset.worker, day: td.dataset.day }));
+    });
+    tableContainer.addEventListener('dragover', e => {
+      const td = e.target.closest('td[data-day]');
+      if (!td) return;
+      if (REST_ALLOWED_DAYS.includes(td.dataset.day)) e.preventDefault();
+    });
+    tableContainer.addEventListener('drop', e => {
+      const td = e.target.closest('td[data-day]');
+      if (!td) return;
+      e.preventDefault();
+      let data;
+      try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (err) { return; }
+      if (!data || data.worker !== td.dataset.worker) return;
+      setRestDay(td.dataset.worker, td.dataset.day);
+    });
+
+    function exportarImagen() {
+      const container = document.getElementById('exportArea');
+      const btn = document.querySelector('.export-btn');
+      const originalText = btn.textContent;
+      btn.textContent = 'Exportando...';
+      btn.disabled = true;
+
+      html2canvas(container, {
+        scale: 2,
+        backgroundColor: '#FAFAFA'
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'horario-semanal.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }).catch(err => {
+        console.error('Error al exportar:', err);
+        btn.textContent = originalText;
+        btn.disabled = false;
+        alert('Hubo un error al exportar la imagen.');
+      });
+    }
+
+    if (loadState()) {
+      render();
+    } else {
+      generarHorario();
+    }
+  </script>
+</body>
+
+</html>
