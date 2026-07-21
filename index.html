@@ -848,10 +848,21 @@
       btn.textContent = 'Exportando...';
       btn.disabled = true;
 
+      // Forzar dimensiones de escritorio para que en móviles no se recorte
+      const originalWidth = container.style.width;
+      const originalMinWidth = container.style.minWidth;
+      container.style.width = '1200px';
+      container.style.minWidth = '1200px';
+
       html2canvas(container, {
         scale: 2,
-        backgroundColor: '#FAFAFA'
+        backgroundColor: '#FAFAFA',
+        windowWidth: 1200,
+        width: 1200
       }).then(canvas => {
+        container.style.width = originalWidth;
+        container.style.minWidth = originalMinWidth;
+
         const link = document.createElement('a');
         link.download = 'horario-semanal.png';
         link.href = canvas.toDataURL('image/png');
@@ -859,6 +870,8 @@
         btn.textContent = originalText;
         btn.disabled = false;
       }).catch(err => {
+        container.style.width = originalWidth;
+        container.style.minWidth = originalMinWidth;
         console.error('Error al exportar:', err);
         btn.textContent = originalText;
         btn.disabled = false;
