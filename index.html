@@ -215,7 +215,7 @@
       z-index: 2;
       text-align: left;
       font-weight: 500;
-      background: var(--card);
+      background: inherit;
     }
 
     thead th:first-child {
@@ -243,7 +243,7 @@
       outline: none;
       text-align: center;
     }
-    
+
     .time-select:hover {
       color: var(--accent);
       text-decoration: underline;
@@ -257,21 +257,21 @@
     }
 
     .pill-isla {
-      background: rgba(2, 132, 199, .1);
-      color: #0284C7;
-      border: 1px solid #0284C7;
+      background: #F0F9FF;
+      color: #026AA2;
+      border: 1px solid #B9E6FE;
     }
 
     .pill-cafe {
-      background: rgba(217, 119, 6, .1);
-      color: #D97706;
-      border: 1px solid #D97706;
+      background: #FEF6EE;
+      color: #B54708;
+      border: 1px solid #F9DBAF;
     }
 
     .pill-corredor {
-      background: rgba(124, 58, 237, .1);
-      color: #7C3AED;
-      border: 1px solid #7C3AED;
+      background: #F8F9FC;
+      color: #363F72;
+      border: 1px solid #D3DDF9;
     }
 
     td.droppable {
@@ -291,6 +291,62 @@
       padding: 5px 9px;
       font-size: 11px;
       font-style: italic;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: var(--card);
+      padding: 24px;
+      border-radius: 8px;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-content p {
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn-cancel {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 9px 16px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-cancel:hover {
+      background: var(--bg);
     }
 
     .resumen table {
@@ -341,13 +397,24 @@
     <div id="exportArea" style="background: var(--bg); padding: 10px 0;">
       <p class="section-label">Horario semanal</p>
       <div class="table-wrap" id="tableContainer"></div>
-
-      <div class="resumen">
-        <p class="section-label">Resumen</p>
-        <div class="table-wrap" id="resumen"></div>
-      </div>
     </div>
 
+    <div class="resumen">
+      <p class="section-label">Resumen</p>
+      <div class="table-wrap" id="resumen"></div>
+    </div>
+
+  </div>
+
+  <!-- Modal -->
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-content">
+      <p>¿Deseas actualizar las horas de los demás días?</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="resolveUpdate(false)">Mantener como está</button>
+        <button class="generate-btn" onclick="resolveUpdate(true)">Actualizar</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -584,6 +651,8 @@
       generarHorario();
     }
 
+    let pendingUpdate = null;
+
     function updateTime(worker, day, newHour) {
       newHour = parseFloat(newHour);
       const info = schedule[day][worker];
@@ -597,20 +666,48 @@
       const prevDay = dayIndex > 0 ? DAYS[dayIndex - 1] : null;
       const nextDay = dayIndex < DAYS.length - 1 ? DAYS[dayIndex + 1] : null;
 
+      let needsFix = false;
+
       if (prevDay && schedule[prevDay][worker] && !schedule[prevDay][worker].isRest) {
         const prevHour = schedule[prevDay][worker].entryHour;
         if (prevHour >= LATE_ENTRY_HOUR && info.entryHour <= EARLY_ENTRY_MAX) {
-          assignFallbackShift(worker, prevDay);
+          needsFix = true;
         }
       }
 
       if (nextDay && schedule[nextDay][worker] && !schedule[nextDay][worker].isRest) {
         const nextHour = schedule[nextDay][worker].entryHour;
         if (info.entryHour >= LATE_ENTRY_HOUR && nextHour <= EARLY_ENTRY_MAX) {
-          assignFallbackShift(worker, nextDay);
+          needsFix = true;
         }
       }
 
+      if (needsFix) {
+        pendingUpdate = { worker, prevDay, nextDay, info };
+        document.getElementById('confirmModal').classList.add('show');
+      } else {
+        render();
+      }
+    }
+
+    function resolveUpdate(updateOthers) {
+      document.getElementById('confirmModal').classList.remove('show');
+      if (updateOthers && pendingUpdate) {
+        const { worker, prevDay, nextDay, info } = pendingUpdate;
+        if (prevDay && schedule[prevDay][worker] && !schedule[prevDay][worker].isRest) {
+          const prevHour = schedule[prevDay][worker].entryHour;
+          if (prevHour >= LATE_ENTRY_HOUR && info.entryHour <= EARLY_ENTRY_MAX) {
+            assignFallbackShift(worker, prevDay);
+          }
+        }
+        if (nextDay && schedule[nextDay][worker] && !schedule[nextDay][worker].isRest) {
+          const nextHour = schedule[nextDay][worker].entryHour;
+          if (info.entryHour >= LATE_ENTRY_HOUR && nextHour <= EARLY_ENTRY_MAX) {
+            assignFallbackShift(worker, nextDay);
+          }
+        }
+      }
+      pendingUpdate = null;
       render();
     }
 
@@ -624,9 +721,9 @@
       }
       const allowedRest = REST_ALLOWED_DAYS.includes(day);
       const areaClass = info.area === 'Isla de Helados' ? 'pill-isla' : (info.area === 'Corredor' ? 'pill-corredor' : 'pill-cafe');
-      
-      const options = ENTRY_HOURS.map(h => `<option value="${h}" ${info.entryHour === h ? 'selected' : ''}>${formatTime(h*60)}</option>`).join('');
-      
+
+      const options = ENTRY_HOURS.map(h => `<option value="${h}" ${info.entryHour === h ? 'selected' : ''}>${formatTime(h * 60)}</option>`).join('');
+
       return `<td data-worker="${worker}" data-day="${day}" class="${allowedRest ? 'droppable' : ''}" title="${allowedRest ? 'Doble clic para poner descanso' : ''}">
     <div class="shift-time">
       <select class="time-select" onchange="updateTime('${worker}', '${day}', this.value)" title="Clic para editar hora">${options}</select> – ${formatTime(info.exit)}
@@ -652,8 +749,20 @@
       let html = '<table><thead><tr><th>Trabajador</th>';
       DAYS.forEach(d => html += `<th>${d}</th>`);
       html += '</tr></thead><tbody>';
-      workers.forEach(w => {
-        html += `<tr><td>${w}</td>`;
+
+      const rowColors = [
+        '#F1F5F9', // Slate tenue
+        '#F0FDF4', // Verde tenue
+        '#EFF6FF', // Azul tenue
+        '#FFFBEB', // Ámbar tenue
+        '#FAF5FF', // Púrpura tenue
+        '#FDF2F8', // Rosa tenue
+        '#F5F5F4'  // Piedra tenue
+      ];
+
+      workers.forEach((w, i) => {
+        const workerColor = rowColors[i % rowColors.length];
+        html += `<tr style="background-color:${workerColor}"><td>${w}</td>`;
         DAYS.forEach(day => html += cellHTML(w, day));
         html += '</tr>';
       });
